@@ -3,13 +3,16 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>বাবুই নেতা খেলা — অ্যানিমেশন সহ</title>
+    <title>বাবুই নেতা খেলা — মাল্টিপ্লেয়ার</title>
 
     <!-- Bengali font -->
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700&display=swap" rel="stylesheet">
 
     <!-- Tailwind (CDN) -->
     <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Confetti for celebrations -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
     <script>
       tailwind.config = {
@@ -18,21 +21,37 @@
             fontFamily: { bengali: ['"Noto Sans Bengali"', 'sans-serif'] },
             keyframes: {
               potShake: {
-                '0%': { transform: 'translateY(0) rotate(0deg)' },
-                '25%': { transform: 'translateY(-6px) rotate(-6deg)' },
-                '50%': { transform: 'translateY(0) rotate(6deg)' },
-                '75%': { transform: 'translateY(-3px) rotate(-3deg)' },
+                '0%, 100%': { transform: 'translateY(0) rotate(0deg)' },
+                '25%': { transform: 'translateY(-8px) rotate(-8deg)' },
+                '50%': { transform: 'translateY(0) rotate(8deg)' },
+                '75%': { transform: 'translateY(-4px) rotate(-4deg)' },
                 '100%': { transform: 'translateY(0) rotate(0deg)' }
               },
-              wrapUnwrap: {
-                '0%': { transform: 'scale(0.85)' },
-                '50%': { transform: 'scale(1.05)' },
-                '100%': { transform: 'scale(1)' }
+              cardReveal: {
+                '0%': { transform: 'rotateY(0deg) scale(0.8)', opacity: 0 },
+                '50%': { transform: 'rotateY(90deg) scale(1.1)', opacity: 0.5 },
+                '100%': { transform: 'rotateY(180deg) scale(1)', opacity: 1 }
+              },
+              paperFloat: {
+                '0%': { transform: 'translateY(0) rotate(0deg)' },
+                '100%': { transform: 'translateY(-5px) rotate(5deg)' }
+              },
+              successGlow: {
+                '0%, 100%': { boxShadow: '0 0 5px rgba(34,197,94,0.5)' },
+                '50%': { boxShadow: '0 0 20px rgba(34,197,94,1)' }
+              },
+              errorShake: {
+                '0%, 100%': { transform: 'translateX(0)' },
+                '25%': { transform: 'translateX(-5px)' },
+                '75%': { transform: 'translateX(5px)' }
               }
             },
             animation: {
-              potShake: 'potShake 700ms ease-in-out',
-              wrapUnwrap: 'wrapUnwrap 450ms ease-out'
+              potShake: 'potShake 1s ease-in-out',
+              cardReveal: 'cardReveal 0.8s ease-out',
+              paperFloat: 'paperFloat 2s ease-in-out infinite alternate',
+              successGlow: 'successGlow 1.5s ease-in-out infinite',
+              errorShake: 'errorShake 0.5s ease-in-out'
             }
           }
         }
@@ -41,12 +60,13 @@
 
     <style>
       body { font-family: "Noto Sans Bengali", sans-serif; }
-      /* 3D card flip */
+      /* Enhanced 3D card flip */
       .card {
         perspective: 1000px;
+        transition: all 0.3s ease;
       }
       .card-inner {
-        transition: transform 600ms;
+        transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
         transform-style: preserve-3d;
         position: relative;
         width: 100%;
@@ -59,586 +79,530 @@
         position: absolute;
         inset: 0;
         backface-visibility: hidden;
-        display:flex;
-        align-items:center;
-        justify-content:center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
         border-radius: 0.5rem;
+        padding: 0.5rem;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      }
+      .face.back {
+        background: linear-gradient(135deg, #6b7280, #4b5563);
+        color: white;
+        font-weight: bold;
+        text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
       }
       .face.front {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
         transform: rotateY(180deg);
+        border: 2px solid #f59e0b;
+      }
+      .face.front.revealed {
+        animation: cardReveal 0.8s ease-out;
       }
 
-      /* floating paper wrap element used in animation */
+      /* Enhanced paper wrap */
       .paper-wrap {
         position: fixed;
-        width: 56px;
-        height: 36px;
-        border-radius: 8px;
-        background: linear-gradient(180deg,#fffaf0,#f7e6d9);
-        box-shadow: 0 6px 14px rgba(0,0,0,0.12);
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        font-weight:700;
+        width: 60px;
+        height: 40px;
+        border-radius: 10px;
+        background: linear-gradient(145deg, #fffaf0, #f7e6d9);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.875rem;
+        color: #92400e;
         z-index: 2000;
         transform-origin: center;
+        border: 1px solid #d97706;
+        animation: paperFloat 2s ease-in-out infinite alternate;
       }
 
       .pot {
-        transition: transform 300ms ease;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        cursor: pointer;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      }
+      .pot:hover {
+        transform: scale(1.05);
+        box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+      }
+      .pot.shaking {
+        animation: potShake 1s ease-in-out;
       }
 
-      /* small helper for hidden overlay during pass-device */
+      /* Overlay enhancements */
       .overlay {
         position: fixed;
         inset: 0;
-        background: rgba(0,0,0,0.45);
-        display:flex;
-        align-items:center;
-        justify-content:center;
+        background: rgba(0,0,0,0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
         z-index: 4000;
+        backdrop-filter: blur(4px);
+      }
+      .overlay-content {
+        background: linear-gradient(135deg, #ffffff, #f8fafc);
+        border-radius: 1rem;
+        padding: 2rem;
+        text-align: center;
+        width: 90%;
+        max-width: 400px;
+        box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+        animation: cardReveal 0.6s ease-out;
+      }
+
+      /* Player highlights */
+      .player.babui-highlight {
+        border-color: #ef4444;
+        box-shadow: 0 0 20px rgba(239,68,68,0.3);
+        animation: successGlow 1.5s ease-in-out infinite;
+      }
+      .player.police-highlight {
+        border-color: #3b82f6;
+        box-shadow: 0 0 20px rgba(59,130,246,0.3);
+        animation: successGlow 1.5s ease-in-out infinite;
+      }
+      .player.shake {
+        animation: errorShake 0.5s ease-in-out;
+      }
+
+      /* Button enhancements */
+      .control-btn {
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      }
+      .control-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.15);
+      }
+      .control-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      /* Result message */
+      .result-msg {
+        padding: 1rem;
+        border-radius: 0.5rem;
+        font-weight: bold;
+        margin-top: 1rem;
+        animation: cardReveal 0.5s ease-out;
       }
     </style>
 </head>
 <body class="bg-gradient-to-br from-emerald-50 via-yellow-50 to-sky-50 min-h-screen text-gray-800 p-4 font-bengali">
 
-  <div class="container mx-auto max-w-6xl">
+  <!-- Join Room Form -->
+  <div id="join-form" class="container mx-auto max-w-md text-center">
+    <div class="bg-white p-8 rounded-lg shadow-lg">
+      <h1 class="text-3xl font-bold text-emerald-700 mb-4">🪶 বাবুই নেতা খেলা</h1>
+      <p class="text-gray-600 mb-6">মাল্টিপ্লেয়ার অনলাইন খেলা — ৪ জন খেলোয়াড়ের জন্য</p>
+      <input id="player-name" type="text" placeholder="আপনার নাম লিখুন" class="w-full p-3 border border-gray-300 rounded-lg mb-4 text-center font-bengali" />
+      <input id="room-id" type="text" placeholder="রুম আইডি (ডিফল্ট: default)" value="default" class="w-full p-3 border border-gray-300 rounded-lg mb-4 text-center font-bengali" />
+      <button id="join-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-lg text-lg font-bold control-btn transition-all">খেলায় যোগ দিন 🎮</button>
+      <p id="join-status" class="mt-4 text-sm text-gray-500 hidden"></p>
+    </div>
+  </div>
+
+  <!-- Game Container (hidden initially) -->
+  <div id="game-container" class="container mx-auto max-w-6xl hidden">
     <header class="text-center mb-6">
-      <h1 class="text-4xl md:text-5xl font-bold text-emerald-700 drop-shadow-md">🪶 বাবুই নেতা খেলা</h1>
-      <p class="text-gray-600 mt-2">পেপার-র‍্যাপ শাফল, পট-অ্যানিমেশন, এবং গোপনে কার্ড দেখা — এখন প্লে করা সহজ।</p>
+      <h1 class="text-4xl md:text-5xl font-bold text-emerald-700 drop-shadow-md animate-pulse">🪶 বাবুই নেতা খেলা</h1>
+      <p class="text-gray-600 mt-2">গোপন রোলস, অনুমান, এবং মজা! রুম: <span id="current-room" class="font-bold text-emerald-600"></span></p>
     </header>
 
-    <!-- Pot -->
-    <div id="pot" class="mx-auto w-28 h-28 md:w-36 md:h-36 rounded-full flex items-center justify-center text-3xl md:text-4xl mb-6 pot cursor-pointer">
+    <!-- Status -->
+    <div id="room-status" class="text-center mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+      <p id="status-msg" class="text-lg font-semibold text-blue-700">অপেক্ষা করছি...</p>
+    </div>
+
+    <!-- Pot with enhanced animation -->
+    <div id="pot" class="mx-auto w-32 h-32 md:w-40 md:h-40 rounded-full flex items-center justify-center text-4xl md:text-5xl mb-6 pot bg-gradient-to-br from-amber-200 to-orange-300 border-4 border-amber-400 shadow-lg">
       📜
     </div>
 
     <!-- Players grid -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-      <!-- Players are generated in markup for simplicity -->
-      <div class="player bg-white p-4 rounded-lg shadow-md text-center border-2 border-gray-200" data-player="0">
-        <h3 class="text-xl font-bold text-emerald-600 mb-2">খেলোয়াড় ১</h3>
-        <div class="card relative w-24 h-36 mx-auto bg-transparent">
-          <div class="card-inner relative w-full h-full">
-            <div class="face back bg-gradient-to-br from-gray-400 to-gray-600 text-white text-2xl font-bold">র‍্যাপ</div>
-            <div class="face front bg-white border border-gray-200 p-2 hidden" data-role>
-              <div class="role-name text-lg font-bold text-gray-700"></div>
-              <div class="role-num text-2xl font-bold text-emerald-600 mt-1"></div>
-            </div>
-          </div>
-        </div>
-        <div class="score mt-2 text-lg font-semibold">স্কোর: <span class="score-val text-emerald-600">০</span></div>
-      </div>
-
-      <div class="player bg-white p-4 rounded-lg shadow-md text-center border-2 border-gray-200" data-player="1">
-        <h3 class="text-xl font-bold text-emerald-600 mb-2">খেলোয়াড় ২</h3>
-        <div class="card relative w-24 h-36 mx-auto bg-transparent">
-          <div class="card-inner relative w-full h-full">
-            <div class="face back bg-gradient-to-br from-gray-400 to-gray-600 text-white text-2xl font-bold">র‍্যাপ</div>
-            <div class="face front bg-white border border-gray-200 p-2 hidden" data-role>
-              <div class="role-name text-lg font-bold text-gray-700"></div>
-              <div class="role-num text-2xl font-bold text-emerald-600 mt-1"></div>
-            </div>
-          </div>
-        </div>
-        <div class="score mt-2 text-lg font-semibold">স্কোর: <span class="score-val text-emerald-600">০</span></div>
-      </div>
-
-      <div class="player bg-white p-4 rounded-lg shadow-md text-center border-2 border-gray-200" data-player="2">
-        <h3 class="text-xl font-bold text-emerald-600 mb-2">খেলোয়াড় ৩</h3>
-        <div class="card relative w-24 h-36 mx-auto bg-transparent">
-          <div class="card-inner relative w-full h-full">
-            <div class="face back bg-gradient-to-br from-gray-400 to-gray-600 text-white text-2xl font-bold">র‍্যাপ</div>
-            <div class="face front bg-white border border-gray-200 p-2 hidden" data-role>
-              <div class="role-name text-lg font-bold text-gray-700"></div>
-              <div class="role-num text-2xl font-bold text-emerald-600 mt-1"></div>
-            </div>
-          </div>
-        </div>
-        <div class="score mt-2 text-lg font-semibold">স্কোর: <span class="score-val text-emerald-600">০</span></div>
-      </div>
-
-      <div class="player bg-white p-4 rounded-lg shadow-md text-center border-2 border-gray-200" data-player="3">
-        <h3 class="text-xl font-bold text-emerald-600 mb-2">খেলোয়াড় ৪</h3>
-        <div class="card relative w-24 h-36 mx-auto bg-transparent">
-          <div class="card-inner relative w-full h-full">
-            <div class="face back bg-gradient-to-br from-gray-400 to-gray-600 text-white text-2xl font-bold">র‍্যাপ</div>
-            <div class="face front bg-white border border-gray-200 p-2 hidden" data-role>
-              <div class="role-name text-lg font-bold text-gray-700"></div>
-              <div class="role-num text-2xl font-bold text-emerald-600 mt-1"></div>
-            </div>
-          </div>
-        </div>
-        <div class="score mt-2 text-lg font-semibold">স্কোর: <span class="score-val text-emerald-600">০</span></div>
-      </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8" id="players-grid">
+      <!-- Players dynamically populated -->
     </div>
 
     <!-- Game Controls -->
-    <div id="controls" class="text-center mt-8 space-y-4">
-      <button id="start-round" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-lg text-lg font-bold transition-colors">
-        শাফল করুন এবং বিতরণ করুন 🎲
-      </button>
+    <div id="controls" class="text-center space-y-4 mb-8">
+      <div id="dynamic-controls"></div>
+    </div>
 
-      <div id="pass-flow" class="hidden">
-        <div class="bg-yellow-50 p-4 rounded-lg border border-yellow-200 inline-block">
-          <p id="pass-text" class="text-lg font-semibold"></p>
-          <p class="text-sm text-gray-600 mt-1">ডিভাইস পাস করুন — ৩ সেকেন্ডে গোপনে দেখুন</p>
-        </div>
-      </div>
-
-      <div id="reveal-controls" class="hidden space-y-3">
-        <button id="reveal-babui" class="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-lg text-lg font-bold">বাবুই নেতা প্রকাশ করুন 🪶</button>
-
-        <div id="babui-choice" class="hidden bg-amber-50 p-4 rounded-lg border border-amber-200 inline-block">
-          <p class="text-xl font-bold mb-2">বাবুই: কোন অপরাধী ধরাবেন?</p>
-          <div class="space-x-2">
-            <button class="babui-hunt bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded font-bold" data-target="60">চোর (৬০) ধরো</button>
-            <button class="babui-hunt bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded font-bold" data-target="70">ডাকাত (৭০) ধরো</button>
-          </div>
-        </div>
-
-        <button id="reveal-police" class="hidden bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg text-lg font-bold">পুলিশ প্রকাশ করুন 🚔</button>
-
-        <div id="police-choice" class="hidden bg-blue-50 p-4 rounded-lg border border-blue-200 inline-block">
-          <p class="text-xl font-bold mb-2">পুলিশ: কোন খেলোয়াড়কে অনুমান করবেন?</p>
-          <div id="police-buttons" class="mt-2"></div>
-        </div>
-      </div>
-
-      <button id="next-round" class="hidden bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg text-lg font-bold">পরবর্তী রাউন্ড 🔄</button>
+    <!-- Result Area -->
+    <div id="result-area" class="text-center mb-6 hidden">
+      <div id="result-msg" class="result-msg"></div>
     </div>
 
     <!-- Scoreboard -->
-    <div id="scoreboard" class="mt-10 bg-white p-6 rounded-lg shadow-lg border border-gray-200">
-      <h2 class="text-2xl font-bold text-emerald-700 text-center mb-4">🏆 স্কোরবোর্ড</h2>
+    <div id="scoreboard" class="bg-white p-8 rounded-xl shadow-xl border border-gray-200">
+      <h2 class="text-3xl font-bold text-emerald-700 text-center mb-6">🏆 স্কোরবোর্ড</h2>
       <table class="w-full text-left">
-        <thead><tr class="bg-emerald-100"><th class="p-2 border">খেলোয়াড়</th><th class="p-2 border">মোট স্কোর</th></tr></thead>
-        <tbody id="score-tbody"></tbody>
+        <thead>
+          <tr class="bg-emerald-100">
+            <th class="p-3 border font-bold">খেলোয়াড়</th>
+            <th class="p-3 border font-bold">মোট স্কোর</th>
+          </tr>
+        </thead>
+        <tbody id="score-tbody">
+          <!-- Dynamically populated -->
+        </tbody>
       </table>
     </div>
   </div>
 
-  <!-- Pass-device overlay -->
-  <div id="overlay" class="overlay hidden">
-    <div class="bg-white rounded-lg p-6 text-center w-80">
-      <h3 id="overlay-title" class="text-xl font-bold mb-2"></h3>
-      <p id="overlay-desc" class="text-gray-600 mb-4"></p>
-      <div id="overlay-timer" class="text-3xl font-extrabold text-emerald-600">3</div>
-      <button id="overlay-ok" class="mt-4 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded">ঠিক আছে</button>
+  <!-- Role Reveal Overlay (Private) -->
+  <div id="role-overlay" class="overlay hidden">
+    <div class="overlay-content">
+      <h3 class="text-2xl font-bold text-emerald-700 mb-2">তোমার গোপন রোল!</h3>
+      <div id="private-role" class="text-center mb-4">
+        <div class="role-name text-xl font-bold text-gray-700 mb-1"></div>
+        <div class="role-num text-4xl font-bold text-emerald-600 mb-2">৯০</div>
+        <div class="role-icon text-5xl">🪶</div>
+      </div>
+      <p class="text-gray-600 mb-4">গোপন রাখুন! খেলা শুরু হচ্ছে...</p>
     </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-    <script>
-    const socket = io();
-
-    let myRole = null;
-    let myId = null;
-
-    // Join game room
-    function joinGame(playerName) {
-        socket.emit("joinRoom", { roomId: "babui-room-1", playerName });
-    }
-
-    socket.on("roomUpdate", ({ players }) => {
-        console.log("Players in room:", players);
-    });
-
-    socket.on("roleAssigned", ({ role, playerId }) => {
-        if (socket.id === playerId) {
-        myRole = role;
-        alert("তোমার রোল: " + role);
-        }
-    });
-
-    socket.on("gameStart", () => {
-        console.log("Game started!");
-    });
-
-    socket.on("roundResult", ({ roundScores, totalScores }) => {
-        console.log("Round:", roundScores, "Total:", totalScores);
-    });
-    </script>
-
-
   <script>
-    /***************************
-     * Game data & state
-     ***************************/
-    const rolesMaster = [
-      { value: 60, name: 'চোর', num: '৬০' },
-      { value: 70, name: 'ডাকাত', num: '৭০' },
-      { value: 80, name: 'পুলিশ', num: '৮০' },
-      { value: 90, name: 'বাবুই নেতা', num: '৯০' }
-    ];
+    const socket = io();
+    let myRole = null;
+    let myIndex = -1;
+    let babuiIndex = -1;
+    let roomId = 'default';
+    let players = [];
+    let scores = {};
+    let roleMap = {
+      60: { name: 'চোর', num: '৬০', icon: '👤', color: 'text-red-500' },
+      70: { name: 'ডাকাত', num: '৭০', icon: '🗡️', color: 'text-orange-500' },
+      80: { name: 'পুলিশ', num: '৮০', icon: '🚔', color: 'text-blue-500' },
+      90: { name: 'বাবুই নেতা', num: '৯০', icon: '🪶', color: 'text-emerald-600' }
+    };
 
-    let currentRoles = []; // shuffled assigned roles in order of players 0..3
-    let scores = [0,0,0,0];
-    let babuiPlayer = -1, policePlayer = -1, targetRole = null;
-    const potEl = document.getElementById('pot');
+    const playerNameInput = document.getElementById('player-name');
+    const roomIdInput = document.getElementById('room-id');
+    const joinBtn = document.getElementById('join-btn');
+    const joinStatus = document.getElementById('join-status');
 
-    // Utility: shuffle
-    function shuffle(array) {
-      for (let i=array.length-1;i>0;i--){
-        const j = Math.floor(Math.random()*(i+1));
-        [array[i],array[j]]=[array[j],array[i]];
+    joinBtn.addEventListener('click', () => {
+      const name = playerNameInput.value.trim();
+      roomId = roomIdInput.value.trim() || 'default';
+      if (!name) {
+        alert('নাম লিখুন!');
+        return;
       }
-      return array;
+      socket.emit('joinRoom', { roomId, playerName: name });
+      joinStatus.textContent = 'যোগদান সফল! অপেক্ষা করুন।';
+      joinStatus.classList.remove('hidden');
+    });
+
+    socket.on('roomFull', () => {
+      joinStatus.textContent = 'রুম পূর্ণ! অন্য রুম চেষ্টা করুন।';
+      joinStatus.classList.add('text-red-500');
+    });
+
+    socket.on('joinedRoom', ({ roomId: rid, yourId }) => {
+      document.getElementById('current-room').textContent = rid;
+      document.getElementById('join-form').classList.add('hidden');
+      document.getElementById('game-container').classList.remove('hidden');
+      joinStatus.classList.add('hidden');
+    });
+
+    socket.on('roomUpdate', ({ players: updatedPlayers, state }) => {
+      players = updatedPlayers;
+      updatePlayersGrid();
+      updateStatus(state);
+      updateScoreboard();
+    });
+
+    function updatePlayersGrid() {
+      const grid = document.getElementById('players-grid');
+      grid.innerHTML = '';
+      players.forEach((p, i) => {
+        const div = document.createElement('div');
+        div.className = 'player bg-white p-6 rounded-xl shadow-lg text-center border-2 border-gray-200 transition-all';
+        div.setAttribute('data-player', i);
+        div.innerHTML = `
+          <h3 id="player-name-${i}" class="text-xl font-bold text-emerald-600 mb-3">${p.name}</h3>
+          <div class="card relative w-28 h-40 mx-auto bg-transparent">
+            <div class="card-inner relative w-full h-full">
+              <div class="face back">র‍্যাপড পেপার</div>
+              <div class="face front hidden" data-role>
+                <div class="role-name text-lg font-bold text-gray-700 mb-1"></div>
+                <div class="role-num text-3xl font-bold text-emerald-600"></div>
+                <div class="role-icon mt-1 text-2xl"></div>
+              </div>
+            </div>
+          </div>
+          <div class="score mt-4 text-lg font-semibold">স্কোর: <span class="score-val text-emerald-600 font-bold">০</span></div>
+        `;
+        grid.appendChild(div);
+      });
     }
 
-    // Update scoreboard UI
+    function updateStatus(state) {
+      const statusMsg = document.getElementById('status-msg');
+      const msgs = {
+        waiting: 'অন্য খেলোয়াড়ের অপেক্ষায়...',
+        rolesAssigned: 'রোলস বিতরণ সম্পন্ন! বাবুই নেতা প্রকাশ করুন।',
+        babuiRevealed: 'বাবুই নেতা প্রকাশিত! টার্গেট নির্বাচন করুন।',
+        targetChosen: 'টার্গেট নির্ধারিত! পুলিশ প্রকাশ করুন।',
+        policeRevealed: 'পুলিশ প্রকাশিত! অনুমান করুন।',
+        roundEnd: 'রাউন্ড সমাপ্ত! পরবর্তী রাউন্ডের জন্য প্রস্তুত।'
+      };
+      statusMsg.textContent = msgs[state] || 'খেলা চলছে...';
+      updateControls(state);
+    }
+
+    function updateControls(state) {
+      const controls = document.getElementById('dynamic-controls');
+      controls.innerHTML = '';
+
+      if (state === 'rolesAssigned' && myRole?.value === 90) {
+        // Only Babui sees the reveal button
+        const btn = createBtn('revealBabui', 'বাবুই নেতা প্রকাশ করুন 🪶', 'bg-red-500 hover:bg-red-600');
+        btn.addEventListener('click', () => socket.emit('revealBabui'));
+        controls.appendChild(btn);
+      } else if (state === 'babuiRevealed' && myRole?.value === 90) {
+        const div = document.createElement('div');
+        div.className = 'bg-amber-50 p-4 rounded-lg border border-amber-200 inline-block';
+        div.innerHTML = '<p class="text-xl font-bold mb-2 text-amber-800">বাবুই: কোন অপরাধীকে ধরাবেন?</p>';
+        const btn60 = createBtn('babuiChoice60', 'চোর (৬০) ধরো 👤', 'bg-yellow-500 hover:bg-yellow-600');
+        const btn70 = createBtn('babuiChoice70', 'ডাকাত (৭০) ধরো 🗡️', 'bg-yellow-500 hover:bg-yellow-600');
+        btn60.addEventListener('click', () => socket.emit('babuiChoice', { targetRole: 60 }));
+        btn70.addEventListener('click', () => socket.emit('babuiChoice', { targetRole: 70 }));
+        div.append(btn60, btn70);
+        controls.appendChild(div);
+      } else if (state === 'targetChosen' && myRole?.value === 80) {
+        // Only Police sees the reveal button
+        const btn = createBtn('revealPolice', 'পুলিশ প্রকাশ করুন 🚔', 'bg-blue-500 hover:bg-blue-600');
+        btn.addEventListener('click', () => socket.emit('revealPolice'));
+        controls.appendChild(btn);
+      } else if (state === 'policeRevealed' && myRole?.value === 80) {
+        const div = document.createElement('div');
+        div.className = 'bg-blue-50 p-4 rounded-lg border border-blue-200 inline-block';
+        div.innerHTML = '<p class="text-xl font-bold mb-2 text-blue-800">পুলিশ: কোন খেলোয়াড়কে অনুমান করবেন? (চোর/ডাকাত ছাড়া বাবুইকে নয়)</p>';
+        const guessDiv = document.createElement('div');
+        guessDiv.className = 'mt-2 space-x-2';
+        for (let i = 0; i < players.length; i++) {
+          if (i === myIndex || i === babuiIndex) continue; // Can't guess self or Babui
+          const btn = createBtn(`guess-${i}`, `খেলোয়াড় ${i+1} 🎯`, 'bg-orange-500 hover:bg-orange-600');
+          btn.dataset.playerIndex = i;
+          btn.addEventListener('click', (e) => {
+            const idx = parseInt(e.target.dataset.playerIndex);
+            socket.emit('makeGuess', { guessIndex: idx });
+          });
+          guessDiv.appendChild(btn);
+        }
+        div.appendChild(guessDiv);
+        controls.appendChild(div);
+      } else if (state === 'roundEnd') {
+        const btn = createBtn('nextRound', 'পরবর্তী রাউন্ড শুরু করুন 🔄', 'bg-purple-600 hover:bg-purple-700');
+        btn.addEventListener('click', () => socket.emit('nextRound'));
+        controls.appendChild(btn);
+      }
+    }
+
+    function createBtn(id, text, classes) {
+      const btn = document.createElement('button');
+      btn.id = id;
+      btn.className = `control-btn ${classes} text-white px-6 py-3 rounded-lg font-bold transition-all`;
+      btn.textContent = text;
+      return btn;
+    }
+
+    // Role assigned - private show
+    socket.on('roleAssigned', ({ role, playerIndex }) => {
+      myRole = role;
+      myIndex = playerIndex;
+      const overlay = document.getElementById('role-overlay');
+      const privateRole = document.getElementById('private-role');
+      privateRole.innerHTML = `
+        <div class="role-name text-xl font-bold text-gray-700 mb-1">${role.name}</div>
+        <div class="role-num text-4xl font-bold ${roleMap[role.value].color} mb-2">${role.num}</div>
+        <div class="role-icon text-5xl">${roleMap[role.value].icon}</div>
+      `;
+      overlay.classList.remove('hidden');
+      setTimeout(() => overlay.classList.add('hidden'), 4000);
+      // Trigger shuffle animation on all clients
+      triggerShuffleAnimation();
+    });
+
+    socket.on('gameStart', ({ message }) => {
+      updateStatus('rolesAssigned');
+      document.getElementById('status-msg').textContent = message;
+    });
+
+    // Shuffle animation (simulated on all clients)
+    function triggerShuffleAnimation() {
+      const pot = document.getElementById('pot');
+      pot.classList.add('shaking');
+      setTimeout(() => pot.classList.remove('shaking'), 1000);
+
+      // Paper animation simulation
+      setTimeout(() => {
+        for (let i = 0; i < 4; i++) {
+          setTimeout(() => createAndAnimatePaper(i), i * 200);
+        }
+      }, 500);
+    }
+
+    function createAndAnimatePaper(playerIndex) {
+      const paper = document.createElement('div');
+      paper.className = 'paper-wrap';
+      paper.textContent = 'র‍্যাপ';
+      document.body.appendChild(paper);
+
+      const playerRect = document.querySelector(`[data-player="${playerIndex}"] .card`).getBoundingClientRect();
+      const potRect = document.getElementById('pot').getBoundingClientRect();
+
+      // Start at player, go to pot
+      paper.style.left = `${playerRect.left + playerRect.width / 2 - 30}px`;
+      paper.style.top = `${playerRect.top + playerRect.height / 2 - 20}px`;
+
+      setTimeout(() => {
+        const dx = potRect.left + potRect.width / 2 - 30 - parseFloat(paper.style.left);
+        const dy = potRect.top + potRect.height / 2 - 20 - parseFloat(paper.style.top);
+        paper.style.transition = 'all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+        paper.style.transform = `translate(${dx}px, ${dy}px) rotate(${Math.random() * 360}deg) scale(0.8)`;
+        paper.style.opacity = '0.7';
+      }, 100);
+
+      setTimeout(() => {
+        // Back to player with role
+        const dxBack = (playerRect.left + playerRect.width / 2 - 30) - (potRect.left + potRect.width / 2 - 30);
+        const dyBack = (playerRect.top + playerRect.height / 2 - 20) - (potRect.top + potRect.height / 2 - 20);
+        paper.style.transition = 'all 1s cubic-bezier(0.16, 0.84, 0.28, 1)';
+        paper.style.transform = `translate(${dxBack}px, ${dyBack}px) rotate(0deg) scale(1)`;
+        paper.style.opacity = '1';
+        setTimeout(() => {
+          paper.style.transition = 'all 0.5s ease';
+          paper.style.transform += ' scale(0) rotate(180deg)';
+          setTimeout(() => paper.remove(), 500);
+        }, 1000);
+      }, 1500);
+    }
+
+    socket.on('babuiRevealed', ({ babuiIndex: idx, message }) => {
+      babuiIndex = idx;
+      updateStatus('babuiRevealed');
+      document.getElementById('status-msg').textContent = message;
+      revealPlayerCard(babuiIndex, true);
+      document.querySelector(`[data-player="${babuiIndex}"]`).classList.add('babui-highlight');
+      confetti({ particleCount: 50, spread: 60, colors: ['#ef4444', '#f59e0b'] });
+    });
+
+    socket.on('targetChosen', ({ targetRole, message }) => {
+      updateStatus('targetChosen');
+      document.getElementById('status-msg').textContent = message;
+    });
+
+    socket.on('policeRevealed', ({ policeIndex, message }) => {
+      updateStatus('policeRevealed');
+      document.getElementById('status-msg').textContent = message;
+      revealPlayerCard(policeIndex, true);
+      document.querySelector(`[data-player="${policeIndex}"]`).classList.add('police-highlight');
+      confetti({ particleCount: 30, spread: 40, colors: ['#3b82f6', '#60a5fa'] });
+    });
+
+    socket.on('roundResult', ({ roundScores, totalScores, isCorrect, actualIndex, message, resultClass }) => {
+      updateStatus('roundEnd');
+      const resultArea = document.getElementById('result-area');
+      const resultMsg = document.getElementById('result-msg');
+      resultMsg.textContent = message;
+      resultMsg.className = `result-msg ${resultClass}`;
+      resultArea.classList.remove('hidden');
+
+      // Update scores
+      Object.assign(scores, totalScores);
+      updateScoreboard();
+
+      // Reveal actual if wrong
+      if (!isCorrect) {
+        revealPlayerCard(actualIndex, true);
+        document.querySelector(`[data-player="${actualIndex}"]`).classList.add('shake');
+        setTimeout(() => document.querySelector(`[data-player="${actualIndex}"]`).classList.remove('shake'), 500);
+      }
+
+      // Confetti for correct
+      if (isCorrect) {
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+      }
+    });
+
+    socket.on('revealAll', ({ roles }) => {
+      // Set all roles in UI
+      roles.forEach((roleValue, i) => {
+        const front = document.querySelector(`[data-player="${i}"] .face.front`);
+        const roleInfo = roleMap[roleValue];
+        front.querySelector('.role-name').textContent = roleInfo.name;
+        front.querySelector('.role-num').textContent = roleInfo.num;
+        front.querySelector('.role-icon').textContent = roleInfo.icon;
+        front.classList.add(roleInfo.color);
+      });
+    });
+
+    socket.on('nextRoundStart', ({ message }) => {
+      // Reset highlights and cards
+      document.querySelectorAll('.player').forEach(p => {
+        p.classList.remove('babui-highlight', 'police-highlight', 'shake');
+        const card = p.querySelector('.card');
+        card.classList.remove('flipped');
+        const front = p.querySelector('.face.front');
+        front.classList.add('hidden');
+      });
+      document.getElementById('result-area').classList.add('hidden');
+      babuiIndex = -1;
+      triggerShuffleAnimation();
+      updateStatus('rolesAssigned');
+      document.getElementById('status-msg').textContent = message;
+    });
+
+    socket.on('error', ({ message }) => {
+      alert(message);
+    });
+
+    function revealPlayerCard(index, animate = true) {
+      const card = document.querySelector(`[data-player="${index}"] .card`);
+      const front = document.querySelector(`[data-player="${index}"] .face.front`);
+      front.classList.remove('hidden');
+      if (animate) {
+        card.classList.add('flipped');
+        front.classList.add('revealed');
+        setTimeout(() => front.classList.remove('revealed'), 800);
+      } else {
+        card.classList.add('flipped');
+      }
+    }
+
     function updateScoreboard() {
       const tbody = document.getElementById('score-tbody');
       tbody.innerHTML = '';
-      for (let i=0;i<4;i++){
+      players.forEach((p) => {
+        const score = scores[p.id] || 0;
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td class="p-2 border font-semibold">খেলোয়াড় ${i+1}</td><td class="p-2 border text-right font-bold text-emerald-600">${scores[i]}</td>`;
+        tr.innerHTML = `<td class="p-3 border font-semibold">${p.name}</td><td class="p-3 border text-right font-bold text-emerald-600">${score}</td>`;
         tbody.appendChild(tr);
-      }
-    }
-
-    /***************************
-     * Paper animation helpers
-     ***************************/
-    // create a floating paper element at player card, return element
-    function createPaperAt(playerIndex, label='র‍্যাপ') {
-      const playerEl = document.querySelector(`[data-player="${playerIndex}"]`);
-      const rect = playerEl.getBoundingClientRect();
-      const paper = document.createElement('div');
-      paper.className = 'paper-wrap';
-      paper.textContent = label;
-      document.body.appendChild(paper);
-      // position center
-      const x = rect.left + rect.width/2 - 28; // half width (56/2)
-      const y = rect.top + rect.height/2 - 18;
-      paper.style.left = `${x}px`;
-      paper.style.top = `${y}px`;
-      return paper;
-    }
-
-    // animate paper to pot, returns promise resolves when done
-    function animatePaperToPot(paper) {
-      return new Promise(resolve=>{
-        const potRect = potEl.getBoundingClientRect();
-        const targetX = potRect.left + potRect.width/2 - 28;
-        const targetY = potRect.top + potRect.height/2 - 18;
-
-        // random rotate
-        const rot = (Math.random()*60 - 30);
-        paper.style.transition = 'transform 800ms cubic-bezier(.2,.9,.3,1), left 800ms linear, top 800ms linear';
-        // move using transform translate to avoid layout thrash (set using left/top as starting)
-        const startLeft = parseFloat(paper.style.left);
-        const startTop = parseFloat(paper.style.top);
-        const dx = targetX - startLeft;
-        const dy = targetY - startTop;
-        paper.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(0.9)`;
-        setTimeout(()=>{
-          // subtle pop into pot
-          potEl.classList.add('animate-potShake');
-          setTimeout(()=>{ potEl.classList.remove('animate-potShake'); }, 700);
-          resolve();
-        }, 820);
       });
     }
 
-    // animate paper from pot to player's card (return promise)
-    function animatePaperFromPotTo(paper, playerIndex) {
-      return new Promise(resolve=>{
-        const playerEl = document.querySelector(`[data-player="${playerIndex}"]`);
-        const rect = playerEl.getBoundingClientRect();
-        const targetX = rect.left + rect.width/2 - 28;
-        const targetY = rect.top + rect.height/2 - 18;
-        // move back
-        paper.style.transition = 'transform 900ms cubic-bezier(.16,.84,.28,1), left 900ms linear, top 900ms linear';
-        const currentLeft = parseFloat(paper.style.left);
-        const currentTop = parseFloat(paper.style.top);
-        const dx = targetX - currentLeft;
-        const dy = targetY - currentTop;
-        const rot = (Math.random()*40 - 20);
-        paper.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(1)`;
-        setTimeout(()=> resolve(), 920);
-      });
-    }
-
-    // remove paper with little unwrap animation
-    function unwrapAndRemove(paper) {
-      return new Promise(resolve=>{
-        paper.style.transition = 'transform 400ms ease';
-        paper.style.transform += ' scale(0.6) rotate(0deg)';
-        paper.style.animation = 'wrapUnwrap 450ms ease-out';
-        setTimeout(()=> {
-          paper.remove();
-          resolve();
-        }, 450);
-      });
-    }
-
-    /***************************
-     * Distribution / Pass-device flow
-     ***************************/
-    const startBtn = document.getElementById('start-round');
-    const passFlow = document.getElementById('pass-flow');
-    const passText = document.getElementById('pass-text');
-    const overlay = document.getElementById('overlay');
-    const overlayTitle = document.getElementById('overlay-title');
-    const overlayDesc = document.getElementById('overlay-desc');
-    const overlayTimer = document.getElementById('overlay-timer');
-    const overlayOk = document.getElementById('overlay-ok');
-
-    startBtn.addEventListener('click', async () => {
-      // disable start
-      startBtn.disabled = true;
-      startBtn.classList.add('opacity-60','cursor-not-allowed');
-
-      // Shuffle roles
-      currentRoles = shuffle([...rolesMaster]);
-
-      // clear any front content and reset cards to hidden (back face visible)
-      document.querySelectorAll('.face.front').forEach(front=>{
-        front.classList.add('hidden');
-        front.querySelector('.role-name').textContent = '';
-        front.querySelector('.role-num').textContent = '';
-      });
-      document.querySelectorAll('.card').forEach(c=> c.classList.remove('flipped'));
-
-      // Create paper wraps at each player and animate to pot (simulate deposit)
-      const paperEls = [];
-      for (let i=0;i<4;i++){
-        const p = createPaperAt(i,'র‍্যাপ');
-        paperEls.push(p);
-      }
-
-      // small delay so elements settle
-      await new Promise(r=>setTimeout(r,80));
-
-      // animate all to pot (staggered)
-      for (let i=0;i<paperEls.length;i++){
-        await animatePaperToPot(paperEls[i]);
-        await new Promise(r=>setTimeout(r,120));
-      }
-
-      // pot shake (shuffle) — visual
-      potEl.classList.add('animate-potShake');
-      await new Promise(r=>setTimeout(r,700));
-      potEl.classList.remove('animate-potShake');
-
-      // now animate from pot back to players (but still wrapped)
-      // reorder currentRoles randomly again to make distribution feel random
-      currentRoles = shuffle(currentRoles);
-
-      // Place front content in DOM hidden so when unwrap happens it shows right role
-      for (let i=0;i<4;i++){
-        const front = document.querySelector(`[data-player="${i}"] .face.front`);
-        front.querySelector('.role-name').textContent = currentRoles[i].name;
-        front.querySelector('.role-num').textContent = currentRoles[i].num;
-        front.dataset.value = currentRoles[i].value;
-      }
-
-      // animate papers back
-      for (let i=0;i<paperEls.length;i++){
-        await animatePaperFromPotTo(paperEls[i], i);
-        // small pop / unwrap (but keep front hidden)
-        await unwrapAndRemove(paperEls[i]);
-      }
-
-      // At the end of distribution, start pass-device flow so each player can secretly peek
-      await new Promise(r=>setTimeout(r,150));
-      await runPassDevicePeek();
-
-      // reveal controls
-      document.getElementById('reveal-controls').classList.remove('hidden');
-      document.getElementById('reveal-babui').classList.remove('hidden');
-
-      // re-enable start (only after next-round triggered)
-      startBtn.classList.add('hidden');
+    // Pot interaction
+    document.getElementById('pot').addEventListener('click', () => {
+      document.getElementById('pot').classList.add('shaking');
+      setTimeout(() => document.getElementById('pot').classList.remove('shaking'), 1000);
     });
 
-    // Pass-device: each player in order gets 3s to view their front (secret)
-    async function runPassDevicePeek() {
-      for (let i=0;i<4;i++){
-        await showOverlayForPlayer(i);
-      }
-    }
-
-    function showOverlayForPlayer(i){
-      return new Promise(resolve=>{
-        overlayTitle.textContent = `খেলোয়াড় ${i+1} - দয়া করে গোপনে দেখুন`;
-        overlayDesc.textContent = 'ডিভাইসটি আপনার কাছে আছে। ৩ সেকেন্ডে আপনার কার্ড দেখুন এবং তারপর ডিভাইস পাস করুন।';
-        overlayTimer.textContent = '5';
-        overlay.classList.remove('hidden');
-
-        // briefly show the card front for this player
-        const front = document.querySelector(`[data-player="${i}"] .face.front`);
-        const parentCard = document.querySelector(`[data-player="${i}"] .card`);
-        parentCard.classList.add('flipped'); // flip to show front
-        front.classList.remove('hidden');
-
-        let sec = 5;
-        const t = setInterval(()=>{
-          sec -= 1;
-          overlayTimer.textContent = sec.toString();
-          if (sec === 0) {
-            clearInterval(t);
-            // hide front again
-            front.classList.add('hidden');
-            parentCard.classList.remove('flipped');
-            overlay.classList.add('hidden');
-            // small delay for device pass
-            setTimeout(()=> resolve(), 350);
-          }
-        }, 1000);
-
-        overlayOk.onclick = () => {
-          // early skip
-          clearInterval(t);
-          front.classList.add('hidden');
-          parentCard.classList.remove('flipped');
-          overlay.classList.add('hidden');
-          setTimeout(()=> resolve(), 250);
-        };
-      });
-    }
-
-    /***************************
-     * Reveal Babui & Police flow
-     ***************************/
-    document.getElementById('reveal-babui').addEventListener('click', ()=>{
-      // find babui
-      babuiPlayer = currentRoles.findIndex(r=> r.value === 90);
-      if (babuiPlayer < 0) { alert('বাবুই পাওয়া যায়নি!'); return; }
-      // flip babui card and highlight
-      const playerEl = document.querySelector(`[data-player="${babuiPlayer}"]`);
-      playerEl.querySelector('.card').classList.add('flipped');
-      const front = playerEl.querySelector('.face.front');
-      front.classList.remove('hidden');
-      playerEl.classList.add('border-4','border-red-500');
-
-      // next controls
-      document.getElementById('babui-choice').classList.remove('hidden');
-      document.getElementById('reveal-babui').classList.add('hidden');
-    });
-
-    // babui chooses target (60 or 70)
-    document.querySelectorAll('.babui-hunt').forEach(btn=>{
-      btn.addEventListener('click', (e)=> {
-        targetRole = parseInt(e.target.dataset.target);
-        document.getElementById('babui-choice').classList.add('hidden');
-        document.getElementById('reveal-police').classList.remove('hidden');
-      });
-    });
-
-    document.getElementById('reveal-police').addEventListener('click', ()=>{
-      policePlayer = currentRoles.findIndex(r=> r.value === 80);
-      if (policePlayer <0) { alert('পুলিশ পাওয়া যায়নি!'); return; }
-      // flip police card & highlight
-      const playerEl = document.querySelector(`[data-player="${policePlayer}"]`);
-      playerEl.querySelector('.card').classList.add('flipped');
-      playerEl.querySelector('.face.front').classList.remove('hidden');
-      playerEl.classList.add('border-4','border-blue-500');
-
-      // Show police choice UI: police must guess either of the two non-babui/non-police players
-      const policeBtns = document.getElementById('police-buttons');
-      policeBtns.innerHTML = '';
-      for (let i=0;i<4;i++){
-        if (i===babuiPlayer || i===policePlayer) continue;
-        const b = document.createElement('button');
-        b.className = 'bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded mx-1 font-bold';
-        b.textContent = `খেলোয়াড় ${i+1} অনুমান করো`;
-        b.dataset.player = i;
-        b.addEventListener('click', makeGuess);
-        policeBtns.appendChild(b);
-      }
-
-      document.getElementById('police-choice').classList.remove('hidden');
-      document.getElementById('reveal-police').classList.add('hidden');
-    });
-
-    /***************************
-     * Scoring and round end
-     ***************************/
-    function makeGuess(e) {
-      const guessed = parseInt(e.target.dataset.player);
-      // find who actually has targetRole
-      const actualHolder = currentRoles.findIndex(r=> r.value === targetRole);
-
-      // prepare roundScores
-      let roundScores = [0,0,0,0];
-
-      if (guessed === actualHolder) {
-        // correct guess
-        roundScores[babuiPlayer] = 90;
-        roundScores[policePlayer] = 80;
-        roundScores[actualHolder] = 0;
-        // remaining player keeps their role value
-        const remaining = [0,1,2,3].find(x => x!== babuiPlayer && x!== policePlayer && x!== actualHolder);
-        roundScores[remaining] = currentRoles[remaining].value;
-        // show success
-        const msg = document.createElement('div');
-        msg.className = 'mt-3 text-green-700 font-bold';
-        msg.textContent = 'পুলিশ সঠিক অনুমান করেছে! ✅';
-        document.getElementById('police-choice').appendChild(msg);
-      } else {
-        // wrong guess
-        roundScores[babuiPlayer] = 90;
-        roundScores[policePlayer] = 0;
-        // thief and bandit keep their values
-        const thiefIdx = currentRoles.findIndex(r=> r.value === 60);
-        const banditIdx = currentRoles.findIndex(r=> r.value === 70);
-        roundScores[thiefIdx] = 60;
-        roundScores[banditIdx] = 70;
-        const msg = document.createElement('div');
-        msg.className = 'mt-3 text-red-700 font-bold';
-        msg.textContent = 'ভুল অনুমান! ❌';
-        document.getElementById('police-choice').appendChild(msg);
-      }
-
-      // update global scores & UI
-      for (let i=0;i<4;i++){
-        scores[i] += roundScores[i];
-        document.querySelector(`[data-player="${i}"] .score-val`).textContent = scores[i];
-      }
-
-      // reveal all cards (flip)
-      for (let i=0;i<4;i++){
-        const p = document.querySelector(`[data-player="${i}"]`);
-        p.querySelector('.card').classList.add('flipped');
-        p.querySelector('.face.front').classList.remove('hidden');
-        p.classList.remove('border-4','border-red-500','border-blue-500');
-      }
-
-      // show next round button
-      setTimeout(()=>{
-        document.getElementById('next-round').classList.remove('hidden');
-      }, 800);
-
-      // hide police choice to avoid double clicking
-      document.getElementById('police-choice').classList.add('hidden');
-
-      updateScoreboard();
-    }
-
-    // next round resets some state
-    document.getElementById('next-round').addEventListener('click', ()=>{
-      targetRole = null; babuiPlayer=-1; policePlayer=-1;
-      document.getElementById('next-round').classList.add('hidden');
-      document.getElementById('reveal-controls').classList.add('hidden');
-      document.getElementById('reveal-babui').classList.remove('hidden');
-      document.getElementById('start-round').classList.remove('hidden');
-      document.getElementById('start-round').disabled = false;
-      document.getElementById('start-round').classList.remove('opacity-60','cursor-not-allowed','hidden');
-      // reset cards to back
-      document.querySelectorAll('.face.front').forEach(f=> f.classList.add('hidden'));
-      document.querySelectorAll('.card').forEach(c=> c.classList.remove('flipped'));
-      // update scoreboard already done
-    });
-
-    // pot click: small shake effect
-    potEl.addEventListener('click', ()=>{
-      potEl.classList.add('animate-potShake');
-      setTimeout(()=> potEl.classList.remove('animate-potShake'), 700);
-    });
-
-    // initial render
+    // Initial
     updateScoreboard();
   </script>
 </body>
